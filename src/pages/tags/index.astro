@@ -1,0 +1,40 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { getCollection } from "astro:content";
+import { slugify } from "@/utils/slugify";
+
+const posts = await getCollection("blog");
+const tagMap = new Map<string, number>();
+
+posts
+  .filter((post) => !post.data.draft)
+  .forEach((post) => {
+    post.data.tags.forEach((tag) => {
+      tagMap.set(tag, (tagMap.get(tag) || 0) + 1);
+    });
+  });
+
+const tags = [...tagMap.entries()].sort((a, b) => b[1] - a[1]);
+---
+
+<BaseLayout title="Tags" description="Browse all tags.">
+  <h1 class="text-3xl font-bold tracking-tight mb-2">Tags</h1>
+  <p class="text-[rgb(var(--color-muted))] mb-8">{tags.length} tags found</p>
+
+  <div class="flex flex-wrap gap-3">
+    {tags.map(([tag, count]) => (
+      <a
+        href={`/tags/${slugify(tag)}/`}
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-lg
+          border border-[rgb(var(--color-border))] hover:border-accent
+          dark:hover:border-accent-light transition-colors"
+      >
+        <span class="font-medium">#{tag}</span>
+        <span class="text-xs text-[rgb(var(--color-muted))] bg-gray-100
+          dark:bg-gray-800 px-2 py-0.5 rounded-full">
+          {count}
+        </span>
+      </a>
+    ))}
+  </div>
+</BaseLayout>

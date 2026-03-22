@@ -1,0 +1,54 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import PostCard from "@/components/PostCard.astro";
+import { getCollection } from "astro:content";
+import { slugify } from "@/utils/slugify";
+
+export async function getStaticPaths() {
+  const posts = await getCollection("blog");
+  const tags = new Set<string>();
+
+  posts
+    .filter((post) => !post.data.draft)
+    .forEach((post) => {
+      post.data.tags.forEach((tag) => tags.add(tag));
+    });
+
+  return [...tags].map((tag) => ({
+    params: { tag: slugify(tag) },
+    props: {
+      tag,
+      posts: posts
+        .filter((post) => !post.data.draft && post.data.tags.map(slugify).includes(slugify(tag)))
+        .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()),
+    },
+  }));
+}
+
+const { tag, posts } = Astro.props;
+---
+
+<BaseLayout title={`#${tag}`} description={`Posts tagged with "${tag}".`}>
+  <div class="mb-8">
+    <a href="/tags" class="text-sm text-[rgb(var(--color-muted))] hover:text-[rgb(var(--color-text))] transition-colors mb-2 inline-block">
+      &larr; All tags
+    </a>
+    <h1 class="text-3xl font-bold tracking-tight">
+      Posts tagged <span class="text-accent dark:text-accent-light">#{tag}</span>
+    </h1>
+    <p class="text-[rgb(var(--color-muted))] mt-2">{posts.length} post{posts.length !== 1 ? "s" : ""}</p>
+  </div>
+
+  <div class="divide-y divide-[rgb(var(--color-border))]">
+    {posts.map((post) => (
+      <PostCard
+        title={post.data.title}
+        description={post.data.description}
+        pubDate={post.data.pubDate}
+        heroImage={post.data.heroImage}
+        tags={post.data.tags}
+        slug={post.id}
+      />
+    ))}
+  </div>
+</BaseLayout>
